@@ -86,6 +86,13 @@
   .row .label { flex-basis: 100%; font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
   .card .btn { padding: 0.36rem 0.7rem; font-size: 0.88rem; }
   .card.muted { background: transparent; border-style: dashed; }
+  .card.done { border-color: #9fd3b0; box-shadow: 0 0 0 1px #9fd3b0 inset; }
+  .meta { display: flex; align-items: center; gap: 0.6rem; margin: -0.2rem 0 0.8rem; font-size: 0.82rem; color: var(--muted); }
+  .meta .pg { display: flex; align-items: center; gap: 0.45rem; }
+  .meta .pg svg { flex: none; }
+  .lock { font-size: 0.85rem; color: var(--muted); }
+  .linkbtn { background: none; border: none; padding: 0; color: var(--link); text-decoration: underline; cursor: pointer; font: inherit; }
+  .summary { margin: -0.4rem 0 1.2rem; font-size: 0.95rem; color: var(--muted); }
   .card.muted h3 { color: var(--muted); }
   footer { color: var(--muted); font-size: 0.85rem; padding: 0 1.25rem 2.5rem; }
   footer p { margin: 0.2rem 0; }
@@ -122,10 +129,11 @@
         <p>“Colab” opens a notebook in Google Colab (Google account needed); the data files are fetched automatically. Locally: unzip the download, run <code>pip install -r requirements.txt</code>, then <code>jupyter lab</code>.</p>
       </div>
       <div>
-        <h2>Exercises first</h2>
-        <p>Each sheet has an exercise notebook with empty cells and a solution notebook. Try the tasks before you open the solution. Nothing is graded.</p>
+        <h2>Checks, scores and solutions</h2>
+        <p>🧪 <b>Code</b> tasks end with a <code>check("…")</code> cell: it tests your code and shows a green/red score. Solutions unlock when all tests pass. 💭 <b>Think</b> tasks have a model answer to unfold, 📊 <b>Explore</b> tasks are plots and open analyses. ★ marks the difficulty. Nothing is graded or sent anywhere.</p>
       </div>
     </section>
+    <p class="summary" id="summary" hidden></p>
     <section class="grid" aria-label="Exercise sheets">
 {{CARDS}}
     </section>
@@ -136,5 +144,51 @@
     <p>Notebooks run with <a href="https://jupyterlite.readthedocs.io/">JupyterLite</a> and <a href="https://pyodide.org/">Pyodide</a>. Data sources are listed in <a href="{{REPO_URL}}/blob/{{BRANCH}}/content/data/README.md">content/data/README.md</a>.</p>
   </div>
 </footer>
+<script>
+(function () {
+  var KEY = "stat-learning-exercises:progress";
+  var META = {{CHECK_META}};
+  var store = {};
+  try { store = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { store = {}; }
+  function pie(p, t) {
+    var r = 23, c = 2 * Math.PI * r, f = t ? p / t : 0;
+    return '<svg width="30" height="30" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="23" fill="none" stroke="' +
+      (t ? "#d64545" : "#e3e6ea") + '" stroke-width="9"/>' + (p ? '<circle cx="29" cy="29" r="23" fill="none" stroke="#2e9d58" stroke-width="9" stroke-dasharray="' +
+      (f * c).toFixed(2) + " " + c.toFixed(2) + '" transform="rotate(-90 29 29)"/>' : "") + "</svg>";
+  }
+  var complete = 0, started = 0, graded = 0;
+  document.querySelectorAll("[data-sheet]").forEach(function (card) {
+    var id = card.getAttribute("data-sheet"), m = META[id];
+    if (!m) return;
+    graded += 1;
+    var got = store[id] || {};
+    var passed = m.checks.filter(function (k) { var v = got[k]; return v && v[1] > 0 && v[0] === v[1]; }).length;
+    var tried = m.checks.filter(function (k) { return got[k]; }).length;
+    if (tried) started += 1;
+    var pg = card.querySelector(".pg");
+    if (pg) pg.innerHTML = pie(passed, m.checks.length) + "<span>" + passed + " of " + m.checks.length + " checks passed</span>";
+    if (passed === m.checks.length) {
+      complete += 1;
+      card.classList.add("done");
+      var lock = card.querySelector(".lock");
+      if (lock) lock.hidden = true;
+      var buttons = card.querySelector(".sol-buttons");
+      if (buttons) buttons.hidden = false;
+    }
+  });
+  document.querySelectorAll(".open-anyway").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var row = b.closest(".row");
+      row.querySelector(".lock").hidden = true;
+      row.querySelector(".sol-buttons").hidden = false;
+    });
+  });
+  if (started) {
+    var el = document.getElementById("summary");
+    el.textContent = "Your progress in this browser: " + complete + " of " + graded + " checked sheets complete.";
+    el.hidden = false;
+  }
+})();
+</script>
 </body>
 </html>

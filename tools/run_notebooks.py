@@ -3,10 +3,12 @@
     python tools/run_notebooks.py                 # solutions (saved with outputs) and exercises (checked only)
     python tools/run_notebooks.py PE05 PE07       # selected sheets
 
-Solution notebooks are saved with their outputs. Exercise notebooks are run only
-to check the setup and the given code, and are not saved.
+Solution notebooks are saved with their outputs; their check() cells run in strict
+mode, so a failing test stops the run. Exercise notebooks are run only to check the
+setup and the given code, and are not saved.
 """
 
+import os
 import re
 import sys
 import time
@@ -32,6 +34,11 @@ def scrub_outputs(nb):
 
 
 def run(path, save, timeout=900):
+    # In the solution notebooks every check must pass: strict mode turns a failed check into an error.
+    if save:
+        os.environ["SLCHECK_STRICT"] = "1"
+    else:
+        os.environ.pop("SLCHECK_STRICT", None)
     nb = nbkit.read(path)
     client = NotebookClient(
         nb,

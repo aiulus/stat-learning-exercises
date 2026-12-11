@@ -9,6 +9,8 @@ BRANCH = "main"
 SITE_URL = "https://{}.github.io/{}".format(*REPO.split("/"))
 #: the data files as the site serves them; the setup cells download missing files from here
 DATA_URL = f"{SITE_URL}/lite/files/data"
+#: where Colab and other Jupyters install the checker from (the package in tools/slcheck)
+CHECKER_PIP = f"git+https://github.com/{REPO}@{BRANCH}#subdirectory=tools/slcheck"
 COLAB_URL = f"https://colab.research.google.com/github/{REPO}/blob/{BRANCH}/content"
 
 SITE_TITLE = "Statistical learning · programming exercises"

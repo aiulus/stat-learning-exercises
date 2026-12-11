@@ -1,0 +1,86 @@
+{
+ "PE01": {
+  "1.1": {
+   "code": "n_obs = iris_df.shape[0]\nn_features = iris_df.shape[1] - 1  # every column except the species\nn_missing = int(iris_df.isna().sum().sum())\nclass_counts = iris_df[\"species\"].value_counts()\n\nprint(f\"{n_obs} flowers, {n_features} numerical features, {n_missing} missing entries\")\nclass_counts\n\niris_df.describe()\n\niris_df['species'].value_counts().plot.bar();",
+   "notes": ""
+  },
+  "1.2": {
+   "code": "",
+   "notes": "*Model answer.* Yes: there are 50 flowers of each species. With balanced classes, always predicting the same species gives an accuracy of 1/3, so a high accuracy means something. With imbalanced classes, say 90 % of one species, always predicting the majority class already reaches 90 % accuracy: accuracy alone then hides whether a classifier recognises the rare classes at all."
+  },
+  "2.1": {
+   "code": "X = iris_df[FEATURE_NAMES[:-1]].values\ny = iris_df[FEATURE_NAMES[-1]].values",
+   "notes": ""
+  },
+  "2.2": {
+   "code": "import math\n\ndef split_data(X, y, train_size, seed=None):\n    \"\"\"Random split that keeps the class proportions (stratified), as the task asks.\"\"\"\n    # [2026 fix] the original drew the training set without regard to the classes\n    rng = np.random.default_rng(seed)\n    train_sample = np.zeros(X.shape[0], dtype=bool)\n    for label in np.unique(y):\n        idx = np.flatnonzero(y == label)\n        n_train = math.floor(train_size * idx.size)\n        train_sample[rng.choice(idx, size=n_train, replace=False)] = True\n    return X[train_sample], X[~train_sample], y[train_sample], y[~train_sample]\n\nX_train, X_test, y_train, y_test = split_data(X, y, train_size=0.67, seed=0)\nprint(len(X_train), \"training flowers,\", len(X_test), \"test flowers\")",
+   "notes": ""
+  },
+  "2.3": {
+   "code": "train_df = pd.DataFrame(X_train, columns=FEATURE_NAMES[:-1])\ntrain_df[\"species\"] = y_train\ntest_df = pd.DataFrame(X_test, columns=FEATURE_NAMES[:-1])\ntest_df[\"species\"] = y_test\ntrain_df.head()",
+   "notes": ""
+  },
+  "2.4": {
+   "code": "from sklearn.model_selection import train_test_split\n\nX_train_sklearn, X_test_sklearn, y_train_sklearn, y_test_sklearn = train_test_split(\n    X, y, test_size=0.33, stratify=y, random_state=0  # [2026 fix] was train_size=0.33 (a 33 % *training* set), not stratified\n)",
+   "notes": "*Model answer.* `train_test_split` from `sklearn.model_selection` does it in one call, and `stratify=y` keeps the class proportions:"
+  },
+  "3.1": {
+   "code": "import matplotlib\nfrom matplotlib.colors import rgb2hex\n\ncmap = matplotlib.colormaps['tab10']  # [2026 fix] cm.get_cmap was removed in Matplotlib 3.9\n\nclass_names = train_df['species'].unique().tolist()\n\nclass_colors = np.array([None] * len(y_train))\nclass_colors[y_train == class_names[0]] = rgb2hex(cmap(0))\nclass_colors[y_train == class_names[1]] = rgb2hex(cmap(1))\nclass_colors[y_train == class_names[2]] = rgb2hex(cmap(2))\n\nplt.scatter(X_train[:, 0], X_train[:, 1], c=class_colors)\nplt.xlabel(FEATURE_NAMES[0])\nplt.ylabel(FEATURE_NAMES[1]);\n\nsns.scatterplot(data=train_df, x=FEATURE_NAMES[0], y=FEATURE_NAMES[1], hue=FEATURE_NAMES[-1]);",
+   "notes": "With `matplotlib`\n\nWith `seaborn`"
+  },
+  "3.2": {
+   "code": "from scipy.stats import gaussian_kde\n\nclass_names = train_df['species'].unique().tolist()\n\ndensity = gaussian_kde(X_train[y_train == class_names[0], 0])\nx_vals = np.linspace(X_train[y_train == class_names[0], 0].min(), X_train[y_train == class_names[0], 0].max(), 1000)\ny_vals = density(x_vals) / X_train.shape[0] * (y_train == class_names[0]).sum()\nplt.plot(x_vals, y_vals, label=class_names[0])\n\ndensity = gaussian_kde(X_train[y_train == class_names[1], 0])\nx_vals = np.linspace(X_train[y_train == class_names[1], 0].min(), X_train[y_train == class_names[1], 0].max(), 1000)\ny_vals = density(x_vals) / X_train.shape[0] * (y_train == class_names[1]).sum()\nplt.plot(x_vals, y_vals, label=class_names[1])\n\ndensity = gaussian_kde(X_train[y_train == class_names[2], 0])\nx_vals = np.linspace(X_train[y_train == class_names[2], 0].min(), X_train[y_train == class_names[2], 0].max(), 1000)\ny_vals = density(x_vals) / X_train.shape[0] * (y_train == class_names[2]).sum()\nplt.plot(x_vals, y_vals, label=class_names[2])\n\nplt.legend()\nplt.xlabel(FEATURE_NAMES[0])\nplt.ylabel('Density');\n\nsns.displot(data=train_df, x=FEATURE_NAMES[0], hue=FEATURE_NAMES[-1], kind='kde');",
+   "notes": "With `matplotlib`\n\nUsing `seaborn`"
+  },
+  "3.3": {
+   "code": "def plot_density(X_train, y_train, feature_id, ax):\n    class_names = train_df['species'].unique().tolist()\n    \n    for class_name in class_names:\n        density = gaussian_kde(X_train[y_train == class_name, feature_id])\n        x_vals = np.linspace(\n            X_train[y_train == class_name, feature_id].min(),\n            X_train[y_train == class_name, feature_id].max(),\n            1000\n        )\n        y_vals = density(x_vals) / X_train.shape[0] * (y_train == class_name).sum()\n        ax.plot(x_vals, y_vals, label=class_name)\n\n    ax.legend()\n    ax.set_xlabel(FEATURE_NAMES[feature_id])\n    ax.set_ylabel('Density');\n\nfig, ax = plt.subplots(nrows=4, ncols=4, figsize=(15, 15))\n\nfor row_id in range(4):\n    for col_id in range(4):\n        if row_id == col_id:\n            plot_density(X_train, y_train, feature_id=row_id, ax=ax[row_id, col_id])\n        else:\n            ax[row_id, col_id].scatter(X_train[:, col_id], X_train[:, row_id], c=class_colors)\n            ax[row_id, col_id].set_xlabel(FEATURE_NAMES[col_id])\n            ax[row_id, col_id].set_ylabel(FEATURE_NAMES[row_id]);\nplt.tight_layout()\n\nsns.pairplot(data=train_df, hue=FEATURE_NAMES[-1]);",
+   "notes": "Using `matplotlib`\n\nUsing `seaborn`"
+  },
+  "4.1": {
+   "code": "",
+   "notes": "*Model answer.* Setosa flowers have much shorter and narrower petals: the rule *petal length < 2 cm* separates them from the other two species without a single error (see the plots of Exercise 3)."
+  },
+  "4.2": {
+   "code": "",
+   "notes": "*Model answer.* Versicolor petals are wider than setosa petals and narrower than most virginica petals: *0.9 cm < petal width < 1.75 cm* picks out versicolor with only a few errors, where versicolor and virginica overlap."
+  },
+  "4.3": {
+   "code": "def get_flower_prediction(X):\n    # [2026 fix] np.array(['Iris-virginica'] * n) has the fixed-width dtype '<U14', so assigning\n    # 'Iris-versicolor' (15 characters) silently stored 'Iris-versicolo' and every versicolor\n    # prediction counted as wrong. An object array stores the full strings.\n    prediction = np.full(X.shape[0], 'Iris-virginica', dtype=object)\n    prediction[X[:, 2] < 2] = 'Iris-setosa'\n    prediction[(0.9 < X[:, 3]) & (X[:, 3] < 1.75)] = 'Iris-versicolor'\n\n    return prediction",
+   "notes": ""
+  },
+  "4.4": {
+   "code": "def get_accuracy(y_true, y_pred):\n    return np.mean(np.asarray(y_true) == np.asarray(y_pred))",
+   "notes": ""
+  },
+  "4.5": {
+   "code": "train_accuracy = get_accuracy(y_train, get_flower_prediction(X_train))\ntest_accuracy = get_accuracy(y_test, get_flower_prediction(X_test))\nprint(f\"training accuracy {train_accuracy:.3f}, test accuracy {test_accuracy:.3f}\")",
+   "notes": "*(added 2026)* The two rules classify 97 % of the training flowers and 94 % of the test flowers correctly. The original notebook reported 64 % and 62 %, because of the string-truncation bug fixed in Exercise 4.3."
+  },
+  "4.6": {
+   "code": "",
+   "notes": "*Model answer.* It is honest as long as only the training flowers informed the rules: the test flowers played no part in choosing them. It becomes too optimistic if you looked at all 150 flowers while choosing the thresholds, or adjusted them after seeing the test accuracy, because then the test set took part in the choice. Even an honest estimate is noisy here: with 50 test flowers, one flower more or less moves the accuracy by 2 percentage points."
+  }
+ },
+ "PE02": {
+  "1.1": {
+   "code": "def knn_classifier(X_train, y_train, X_test, n_neighbors):\n    \"\"\"Classify observation by k-nearest neighbor vote.\n    \"\"\"\n\n    distances = np.linalg.norm(X_train[:, None, :] - X_test, axis=2)  # (n_train, n_test), by broadcasting\n    nearest_neighbors = distances.argsort(axis=0)[:n_neighbors, :]  # (n_neighbors, n_test)\n\n    # Majority vote. (changed 2026) The vote is vectorised: the original looped over the test points,\n    #     vals, class_counts = np.unique(y_train[nearest_neighbors[:, obs_id]], return_counts=True)\n    # which made the experiment in 1.2 slow. Both versions break ties towards the first class label.\n    classes, codes = np.unique(y_train, return_inverse=True)\n    votes = (codes[nearest_neighbors][..., None] == np.arange(classes.size)).sum(axis=0)  # (n_test, n_classes)\n    return classes[votes.argmax(axis=1)]",
+   "notes": ""
+  },
+  "1.2": {
+   "code": "FEATURE_NAMES = ['sepal_length', 'sepal_width', 'petal_length', 'petal_width', 'species']\n\niris_df = pd.read_csv(DATA / \"iris.csv\", header=None, names=FEATURE_NAMES)\niris_df.head(5)\n\nX = iris_df[FEATURE_NAMES[:-1]].values\ny = iris_df[FEATURE_NAMES[-1]].values\n\nimport math\n\ndef split_data(X, y, train_size):\n    # Set number of samples in training and test set\n    n_obs = X.shape[0]\n    train_size = math.floor(train_size * n_obs)\n\n    # Draw training samples at random\n    rng = np.random.default_rng()\n    train_idx = rng.choice(range(n_obs), size=train_size, replace=False)\n    train_sample = np.zeros(n_obs, bool)\n    train_sample[train_idx] = True\n\n    # Define train and test set\n    X_train = X[train_sample, :]\n    y_train = y[train_sample]\n    X_test = X[~train_sample, :]\n    y_test = y[~train_sample]\n\n    return X_train, X_test, y_train, y_test\n\ndef get_accuracy(y_true, y_pred):\n    return (y_true == y_pred).mean()\n\nK_VALUES = np.arange(1, 101, 3)  # k = 1, 4, 7, ..., 100\nN_SPLITS = 100\n\ntrain_acc = np.zeros((len(K_VALUES), N_SPLITS))\ntest_acc = np.zeros((len(K_VALUES), N_SPLITS))\nfor i, k in enumerate(K_VALUES):\n    for j in range(N_SPLITS):\n        X_train, X_test, y_train, y_test = split_data(X, y, train_size=0.67)\n        train_acc[i, j] = get_accuracy(y_train, knn_classifier(X_train, y_train, X_train, k))\n        test_acc[i, j] = get_accuracy(y_test, knn_classifier(X_train, y_train, X_test, k))",
+   "notes": ""
+  },
+  "1.3": {
+   "code": "fig, ax = plt.subplots(figsize=(12, 4))\nfor acc, label in ((train_acc, \"training\"), (test_acc, \"test\")):\n    mean = acc.mean(axis=1)\n    se = acc.std(axis=1, ddof=1) / np.sqrt(acc.shape[1])  # standard error of the mean over the splits\n    ax.plot(K_VALUES, mean, label=label)\n    ax.fill_between(K_VALUES, mean - 2 * se, mean + 2 * se, alpha=0.3)\nax.set_xlabel(\"number of neighbours $k$\")\nax.set_ylabel(\"accuracy\")\nax.legend();",
+   "notes": ""
+  },
+  "1.4": {
+   "code": "",
+   "notes": "*(added 2026)* **Why is a single split not sufficient?** One split gives one noisy estimate of the test accuracy: with 50 test points, a single misclassification moves the accuracy by 2 percentage points, and which $k$ looks best can change from split to split. Averaging over 100 random splits estimates the expected test accuracy for each $k$; the band (± 2 standard errors, an approximate 95 % confidence interval of the mean over the splits) shows how precisely it is estimated."
+  },
+  "1.5": {
+   "code": "from sklearn.metrics import accuracy_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.neighbors import KNeighborsClassifier\n\nN_SPLITS_SKLEARN = 30  # fewer splits than in 1.2 keep this optional part fast in the browser\nsk_train_acc = np.zeros((len(K_VALUES), N_SPLITS_SKLEARN))\nsk_test_acc = np.zeros((len(K_VALUES), N_SPLITS_SKLEARN))\nfor i, k in enumerate(K_VALUES):\n    for j in range(N_SPLITS_SKLEARN):\n        X_train, X_test, y_train, y_test = train_test_split(X, y, train_size=0.67)\n        model = KNeighborsClassifier(n_neighbors=int(k)).fit(X_train, y_train)\n        sk_train_acc[i, j] = accuracy_score(y_train, model.predict(X_train))\n        sk_test_acc[i, j] = accuracy_score(y_test, model.predict(X_test))\n\nfig, ax = plt.subplots(figsize=(12, 4))\nax.plot(K_VALUES, sk_train_acc.mean(axis=1), label=\"training (scikit-learn)\")\nax.plot(K_VALUES, sk_test_acc.mean(axis=1), label=\"test (scikit-learn)\")\nax.plot(K_VALUES, test_acc.mean(axis=1), \"k--\", lw=1, label=\"test (your kNN, 1.2)\")\nax.set_xlabel(\"number of neighbours $k$\")\nax.set_ylabel(\"accuracy\")\nax.legend();",
+   "notes": ""
+  }
+ }
+}

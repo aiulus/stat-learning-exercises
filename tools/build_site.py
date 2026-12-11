@@ -10,6 +10,7 @@ The GitHub workflow runs this script and publishes dist/ to GitHub Pages.
 """
 
 import html
+import json
 import shutil
 import subprocess
 import sys
@@ -22,6 +23,27 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 ZIP_NAME = "stat-learning-exercises.zip"
 REPO_URL = f"https://github.com/{REPO}"
+CHECKER = ROOT / "tools" / "slcheck"
+
+
+def registry():
+    """The checker's task registry: sheet id -> task id -> Task."""
+    sys.path.insert(0, str(CHECKER))
+    from slcheck.core import REGISTRY, tasks
+
+    tasks("PE01")  # imports the sheet modules
+    return REGISTRY
+
+
+def build_checker_wheel():
+    """Build the checker as a wheel into pypi/, from where the browser installs it."""
+    for old in (ROOT / "pypi").glob("slcheck-*.whl"):
+        old.unlink()
+    subprocess.run(
+        [sys.executable, "-m", "pip", "wheel", "--no-deps", "-q", "-w", str(ROOT / "pypi"), str(CHECKER)],
+        check=True,
+    )
+    shutil.rmtree(CHECKER / "build", ignore_errors=True)
 
 
 def build_lite():
@@ -42,9 +64,19 @@ def notebook_links(sheet_id, variant):
     }
 
 
-def card(sheet):
+def task_mix(tasks):
+    """'4 Code · 5 Think · 3 Explore · about 2 h' for a sheet's tasks."""
+    counts = {k: sum(t.kind == k for t in tasks.values()) for k in ("code", "think", "explore")}
+    parts = [f"{n} {k.capitalize()}" for k, n in counts.items() if n]
+    minutes = sum(t.minutes for t in tasks.values())
+    time = f"about {minutes} min" if minutes < 90 else f"about {round(minutes / 30) / 2:g} h"
+    return " · ".join(parts + [time])
+
+
+def card(sheet, reg):
     e = html.escape
     sid, title = sheet["id"], sheet["title"]
+    graded = sid in reg
     chips = "".join(f"<li>{e(t)}</li>" for t in sheet["topics"])
     head = (
         f'<span class="id">{sid}</span>\n'
@@ -52,6 +84,8 @@ def card(sheet):
         f"        <p>{e(sheet['summary'])}</p>\n"
         f'        <ul class="chips">{chips}</ul>'
     )
+    if graded:
+        head += f'\n        <div class="meta"><span class="pg"></span><span>{e(task_mix(reg[sid]))}</span></div>'
     status = sheet.get("status")
     if status == "unavailable":
         return f'      <article class="card muted" id="{sid}">\n        {head}\n      </article>'
@@ -62,27 +96,37 @@ def card(sheet):
         for variant, label, run_label in (("exercise", "Exercise", "Run in browser"), ("solution", "Solution", "Open in browser")):
             links = notebook_links(sid, variant)
             cls = "btn primary" if variant == "exercise" else "btn"
-            rows.append(
-                f'<div class="row"><span class="label">{label}</span>'
+            buttons = (
                 f'<a class="{cls}" href="{e(links["browser"])}" aria-label="{run_label}: {sid} {variant}">{run_label}</a>'
                 f'<a class="btn" href="{e(links["colab"])}" aria-label="Open in Colab: {sid} {variant}">Colab</a>'
-                f'<a class="btn" href="{e(links["download"])}" download aria-label="Download: {sid} {variant}">.ipynb</a></div>'
+                f'<a class="btn" href="{e(links["download"])}" download aria-label="Download: {sid} {variant}">.ipynb</a>'
             )
+            if variant == "solution" and graded:
+                buttons = (
+                    '<span class="lock">🔒 unlocks when all checks pass · '
+                    '<button type="button" class="linkbtn open-anyway">open anyway</button></span>'
+                    f'<span class="sol-buttons row" hidden>{buttons}</span>'
+                )
+            rows.append(f'<div class="row"><span class="label">{label}</span>{buttons}</div>')
         actions = "\n          ".join(rows)
+    attrs = f' data-sheet="{sid}"' if graded else ""
     return (
-        f'      <article class="card" id="{sid}">\n        {head}\n'
+        f'      <article class="card" id="{sid}"{attrs}>\n        {head}\n'
         f'        <div class="actions">\n          {actions}\n        </div>\n      </article>'
     )
 
 
 def build_landing_page():
     page = (ROOT / "site" / "index.template.html").read_text()
+    reg = registry()
+    check_meta = {sid: {"checks": [t.id for t in tasks.values() if t.checkable]} for sid, tasks in reg.items()}
     for key, value in {
         "{{SITE_TITLE}}": html.escape(SITE_TITLE),
         "{{ZIP_NAME}}": ZIP_NAME,
         "{{REPO_URL}}": REPO_URL,
         "{{BRANCH}}": BRANCH,
-        "{{CARDS}}": "\n".join(card(s) for s in SHEETS),
+        "{{CARDS}}": "\n".join(card(s, reg) for s in SHEETS),
+        "{{CHECK_META}}": json.dumps(check_meta),
     }.items():
         page = page.replace(key, value)
     (DIST / "index.html").write_text(page)
@@ -110,6 +154,7 @@ def zip_readme():
     exercises/   the tasks, with empty cells for your code: start here
     solutions/   the same tasks with worked solutions and their outputs
     data/        the data files (sources in data/README.md)
+    slcheck/     the checker behind check("…") (the notebooks find it here)
 
 To run the notebooks on your computer, with Python 3.10 or newer:
 
@@ -129,6 +174,9 @@ def build_zip():
     with zipfile.ZipFile(DIST / ZIP_NAME, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(ROOT / "requirements.txt", f"{top}/requirements.txt")
         zf.writestr(f"{top}/README.md", zip_readme())
+        for path in sorted((CHECKER / "slcheck").rglob("*")):  # the checker, next to exercises/
+            if path.is_file() and "__pycache__" not in path.parts:
+                zf.write(path, f"{top}/slcheck/{path.relative_to(CHECKER / 'slcheck')}")
         for path in sorted((ROOT / "content").rglob("*")):
             if path == ROOT / "content" / "README.md":  # that one describes the browser version
                 continue
@@ -140,6 +188,7 @@ def main():
     if DIST.exists():
         shutil.rmtree(DIST)
     DIST.mkdir()
+    build_checker_wheel()
     build_lite()
     build_landing_page()
     build_zip()
