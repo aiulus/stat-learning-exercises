@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{SITE_TITLE}}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%2314284b%27/%3E%3Ccircle cx=%279%27 cy=%2222%27 r=%273%27 fill=%27%23f2a541%27/%3E%3Ccircle cx=%2716%27 cy=%2714%27 r=%273%27 fill=%27%23ffffff%27/%3E%3Ccircle cx=%2724%27 cy=%279%27 r=%273%27 fill=%27%23f2a541%27/%3E%3C/svg%3E">
+<meta name="description" content="Optional Python practice notebooks for a course on statistical learning. They run in the browser, in Google Colab or locally.">
+<style>
+  :root {
+    --navy: #14284b;
+    --navy-2: #1e3a66;
+    --ink: #1b2330;
+    --muted: #5b6573;
+    --line: #d9dee6;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --accent: #f2a541;
+    --link: #1f5fbf;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: "Fira Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.5;
+  }
+  a { color: var(--link); }
+  a:focus-visible, .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  header {
+    background: var(--navy);
+    color: #fff;
+    padding: 2.6rem 1.25rem 2.2rem;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header h1 { margin: 0 0 0.4rem; font-size: clamp(1.6rem, 3.2vw, 2.3rem); font-weight: 600; letter-spacing: 0.005em; }
+  header p { margin: 0; max-width: 46rem; color: #d7e0ee; font-size: 1.05rem; }
+  .header-actions { margin-top: 1.3rem; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .btn {
+    display: inline-block;
+    padding: 0.42rem 0.85rem;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--navy-2); }
+  .btn.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .btn.primary:hover { background: var(--navy-2); }
+  header .btn { border-color: rgba(255,255,255,0.35); background: transparent; color: #fff; }
+  header .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--navy); }
+  header .btn:hover { border-color: #fff; }
+  main { padding: 1.8rem 1.25rem 3rem; }
+  .howto {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .howto div { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.9rem 1rem; font-size: 0.93rem; }
+  .howto h2 { margin: 0 0 0.3rem; font-size: 0.98rem; color: var(--navy); }
+  .howto p { margin: 0; color: var(--muted); }
+  .howto code { font-size: 0.86rem; background: var(--bg); padding: 0.05rem 0.3rem; border-radius: 4px; color: var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 1rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.05rem 1.1rem 1rem;
+    display: flex;
+    flex-direction: column;
+  }
+  .card .id { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); }
+  .card h3 { margin: 0.1rem 0 0.4rem; font-size: 1.12rem; line-height: 1.3; color: var(--navy); }
+  .card p { margin: 0 0 0.6rem; font-size: 0.93rem; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.9rem; padding: 0; list-style: none; }
+  .chips li { font-size: 0.76rem; background: #eaf0f8; color: var(--navy-2); border-radius: 999px; padding: 0.1rem 0.55rem; }
+  .actions { margin-top: auto; display: grid; gap: 0.65rem; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+  .row .label { flex-basis: 100%; font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
+  .card .btn { padding: 0.36rem 0.7rem; font-size: 0.88rem; }
+  .card.muted { background: transparent; border-style: dashed; }
+  .card.muted h3 { color: var(--muted); }
+  footer { color: var(--muted); font-size: 0.85rem; padding: 0 1.25rem 2.5rem; }
+  footer p { margin: 0.2rem 0; }
+  @media (max-width: 520px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>{{SITE_TITLE}}</h1>
+    <p>Optional Python practice for statistical learning: nine notebooks with tasks and worked solutions. Run them in your browser with nothing to install, open them in Google Colab, or download them.</p>
+    <div class="header-actions">
+      <a class="btn primary" href="{{ZIP_NAME}}" download>Download all notebooks (.zip)</a>
+      <a class="btn" href="lite/lab/index.html">Browse all files in JupyterLab</a>
+      <a class="btn" href="{{REPO_URL}}">Source on GitHub</a>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <section class="howto" aria-label="How it works">
+      <div>
+        <h2>Run in the browser</h2>
+        <p>Python runs inside your browser. The first start downloads Python and the scientific libraries, which takes about half a minute; later starts are faster. Use a laptop with Chrome, Firefox, Edge or Safari.</p>
+      </div>
+      <div>
+        <h2>Your work stays in this browser</h2>
+        <p>Edits are saved in this browser's storage, not on a server. To keep a copy, use <code>File → Download</code>. Clearing the browser data deletes your edits.</p>
+      </div>
+      <div>
+        <h2>Colab or your own computer</h2>
+        <p>“Colab” opens a notebook in Google Colab (Google account needed); the data files are fetched automatically. Locally: unzip the download, run <code>pip install -r requirements.txt</code>, then <code>jupyter lab</code>.</p>
+      </div>
+      <div>
+        <h2>Exercises first</h2>
+        <p>Each sheet has an exercise notebook with empty cells and a solution notebook. Try the tasks before you open the solution. Nothing is graded.</p>
+      </div>
+    </section>
+    <section class="grid" aria-label="Exercise sheets">
+{{CARDS}}
+    </section>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <p>Notebooks run with <a href="https://jupyterlite.readthedocs.io/">JupyterLite</a> and <a href="https://pyodide.org/">Pyodide</a>. Data sources are listed in <a href="{{REPO_URL}}/blob/{{BRANCH}}/content/data/README.md">content/data/README.md</a>.</p>
+  </div>
+</footer>
+</body>
+</html>
