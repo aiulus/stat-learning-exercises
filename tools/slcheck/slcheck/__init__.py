@@ -121,14 +121,14 @@ def check(task_id) -> None:
         sheet = task.sheet
         _STORE.record(sheet, task.id, passed, total)
         uid = uuid.uuid4().hex[:10]
-        needed = [t.id for t in tasks(sheet).values() if t.checkable]
-        if in_browser():
+        # celebrate when this check completes the sheet; not in the solution runs, whose outputs are published
+        party = passed == total and _complete(sheet) and not os.environ.get("SLCHECK_STRICT")
+        celebration = render.celebration(sheet, uid) if party else ""
+        if in_browser():  # the result also goes to the browser's storage, for the landing page
             target = f"cel-{uid}"
-            out += f'<div id="{target}"></div>' + record_script(
-                sheet, task.id, passed, total, needed, target, render.celebration(sheet, uid)
-            )
-        elif passed == total and _complete(sheet) and not os.environ.get("SLCHECK_STRICT"):
-            out += render.celebration(sheet, uid)  # not in the solution runs: their outputs are published
+            out += f'<div id="{target}"></div>' + record_script(sheet, task.id, passed, total, target, celebration)
+        else:
+            out += celebration
     _show(out, render.text_report(task, results, missing))
     if os.environ.get("SLCHECK_STRICT") and (missing or passed < total):
         raise AssertionError(render.text_report(task, results, missing))

@@ -14,13 +14,13 @@ MUTED = "#5b6573"
 FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 
 
-def pie(passed: int, total: int, size: int = 58) -> str:
+def pie(passed: int, total: int, size: int = 58, label: bool = True) -> str:
     """A ring that is green for the passed share and red for the rest, with the count inside.
 
     It is an <img> with an SVG data URI: notebook viewers that sanitise HTML (an untrusted
     notebook in JupyterLab, GitHub) drop inline <svg> but keep images.
     """
-    svg = pie_svg(passed, total)
+    svg = pie_svg(passed, total, label)
     data = base64.b64encode(svg.encode()).decode()
     return (
         f'<img src="data:image/svg+xml;base64,{data}" width="{size}" height="{size}" '
@@ -28,7 +28,7 @@ def pie(passed: int, total: int, size: int = 58) -> str:
     )
 
 
-def pie_svg(passed: int, total: int) -> str:
+def pie_svg(passed: int, total: int, label: bool = True) -> str:
     r = 23
     c = 2 * math.pi * r
     frac = passed / total if total else 0.0
@@ -42,8 +42,13 @@ def pie_svg(passed: int, total: int) -> str:
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="58" height="58" viewBox="0 0 58 58">'
         f'<circle cx="29" cy="29" r="{r}" fill="none" stroke="{base}" stroke-width="9"/>{green}'
-        f'<text x="29" y="33.5" text-anchor="middle" font-size="13" font-family="{FONT}" fill="{INK}">'
-        f"{passed}/{total}</text></svg>"
+        + (
+            f'<text x="29" y="33.5" text-anchor="middle" font-size="13" font-family="{FONT}" fill="{INK}">'
+            f"{passed}/{total}</text>"
+            if label
+            else ""
+        )
+        + "</svg>"
     )
 
 
@@ -115,6 +120,14 @@ def celebration(sheet: str, uid: str) -> str:
     )
 
 
+def small_pie(passed: int, total: int) -> str:
+    """A small ring with the count beside it, for the progress table."""
+    return (
+        '<span style="display:inline-flex;align-items:center;gap:6px">'
+        f"{pie(passed, total, size=22, label=False)}<span>{passed}/{total}</span></span>"
+    )
+
+
 def progress_table(sheet, rows, uid) -> str:
     """rows: (task, status) with status None (not checked) or (passed, total)."""
     esc = html.escape
@@ -123,7 +136,7 @@ def progress_table(sheet, rows, uid) -> str:
         stars = "★" * task.stars + "☆" * (3 - task.stars)
         kind = {"code": "Code", "think": "Think", "explore": "Explore"}[task.kind]
         if task.checkable:
-            cell = pie(*status, size=30) if status else '<span style="color:#9aa3ad">not checked yet</span>'
+            cell = small_pie(*status) if status else '<span style="color:#9aa3ad">not checked yet</span>'
         else:
             cell = '<span style="color:#9aa3ad">—</span>'
         body.append(

@@ -7,7 +7,9 @@ name = "slcheck"
 version = "0.1.0"
 description = "Automatic checks for the statistical learning programming exercises"
 requires-python = ">=3.10"
-dependencies = []
+# Declared so that the browser loads them with the checker: Pyodide loads a package only when a
+# cell imports it, and the tests import scikit-learn from inside the checker
+dependencies = ["numpy", "scikit-learn"]
 
 [tool.setuptools.packages.find]
 include = ["slcheck*"]

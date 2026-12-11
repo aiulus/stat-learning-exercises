@@ -49,18 +49,25 @@ class Store:
         return merged
 
 
-def record_script(sheet, task_id, passed, total, needed, target, celebration_html) -> str:
-    """JavaScript that stores one result in localStorage and celebrates a completed sheet."""
+def record_script(sheet, task_id, passed, total, target, celebration_html="") -> str:
+    """JavaScript that stores one result in localStorage and, if given, shows the celebration.
+
+    Whether to celebrate is decided in Python, from the checks of this session, like bonus():
+    the kernel cannot read localStorage, so a completion found there could not unlock the bonus.
+    """
     js = json.dumps
+    show = (
+        f"var el=document.getElementById({js(target)});if(el){{el.innerHTML={js(celebration_html)};}}"
+        if celebration_html
+        else ""
+    )
     return (
         "<script>(function(){"
-        f"var KEY={js(KEY)},sheet={js(sheet)},id={js(task_id)},need={js(list(needed))};"
+        f"var KEY={js(KEY)},sheet={js(sheet)},id={js(task_id)};"
         "var s={};try{s=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){s={};}"
         f"s[sheet]=s[sheet]||{{}};s[sheet][id]=[{passed},{total}];"
-        "try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){return;}"
-        "var done=need.every(function(k){var v=s[sheet][k];return v&&v[1]>0&&v[0]===v[1];});"
-        f"if(done&&{passed}==={total}){{var el=document.getElementById({js(target)});"
-        f"if(el){{el.innerHTML={js(celebration_html)};}}}}"
+        "try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}"
+        f"{show}"
         "})();</script>"
     )
 
@@ -73,11 +80,11 @@ def progress_script(sheet, target) -> str:
         f"var KEY={js(KEY)},sheet={js(sheet)},root=document.getElementById({js(target)});if(!root)return;"
         "var s={};try{s=(JSON.parse(localStorage.getItem(KEY)||'{}')||{})[sheet]||{};}catch(e){return;}"
         "function pie(p,t){var r=23,c=2*Math.PI*r,f=t?p/t:0;"
-        "return '<svg width=\"30\" height=\"30\" viewBox=\"0 0 58 58\"><circle cx=\"29\" cy=\"29\" r=\"23\" fill=\"none\" "
-        "stroke=\"'+(t?'#d64545':'#e3e6ea')+'\" stroke-width=\"9\"/>'+(p?'<circle cx=\"29\" cy=\"29\" r=\"23\" "
-        "fill=\"none\" stroke=\"#2e9d58\" stroke-width=\"9\" stroke-dasharray=\"'+(f*c).toFixed(2)+' '+c.toFixed(2)+"
-        "'\" transform=\"rotate(-90 29 29)\"/>':'')+'<text x=\"29\" y=\"33.5\" text-anchor=\"middle\" "
-        "font-size=\"13\" fill=\"#1b2330\">'+p+'/'+t+'</text></svg>';}"
+        "return '<span style=\"display:inline-flex;align-items:center;gap:6px\"><svg width=\"22\" height=\"22\" "
+        "viewBox=\"0 0 58 58\"><circle cx=\"29\" cy=\"29\" r=\"23\" fill=\"none\" stroke=\"'+(t?'#d64545':'#e3e6ea')+'\" "
+        "stroke-width=\"9\"/>'+(p?'<circle cx=\"29\" cy=\"29\" r=\"23\" fill=\"none\" stroke=\"#2e9d58\" "
+        "stroke-width=\"9\" stroke-dasharray=\"'+(f*c).toFixed(2)+' '+c.toFixed(2)+'\" transform=\"rotate(-90 29 29)\"/>':'')"
+        "+'</svg><span>'+p+'/'+t+'</span></span>';}"
         "root.querySelectorAll('td[data-task]').forEach(function(td){var v=s[td.getAttribute('data-task')];"
         "if(v&&td.textContent.indexOf('—')<0){td.innerHTML=pie(v[0],v[1]);}});"
         "})();</script>"
