@@ -18,7 +18,7 @@ from pathlib import Path
 import nbformat
 from nbformat.v4 import new_code_cell, new_markdown_cell
 
-from sheets import RAW_DATA_URL, sheet
+from sheets import DATA_URL, sheet
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "content"
@@ -64,7 +64,7 @@ def title_cell(sheet_id, variant, base):
 
 
 def setup_source(sheet_id):
-    """Source of the setup cell: imports, seaborn in the browser, data files in Colab."""
+    """Source of the setup cell: imports, seaborn in the browser, and missing data files downloaded from the site."""
     meta = sheet(sheet_id)
     lines = [
         "# Setup: run this cell first. It works in the browser, in Google Colab and in a local Jupyter.",
@@ -75,12 +75,18 @@ def setup_source(sheet_id):
         "import pandas as pd",
         "import matplotlib.pyplot as plt",
     ]
+    lines += [
+        "",
+        'if sys.platform == "emscripten":  # in the browser',
+        "    import warnings",
+        "",
+        '    warnings.filterwarnings("ignore", message="JsProxy")  # a harmless notice of the browser\'s Python',
+    ]
     if meta.get("seaborn"):
         lines += [
-            "",
-            'if sys.platform == "emscripten":  # in the browser, seaborn is installed on first use',
             "    import piplite",
-            '    await piplite.install("seaborn")',
+            "",
+            '    await piplite.install("seaborn")  # installed on first use',
             "import seaborn as sns",
         ]
     example = f'  # folder with the data files, e.g. DATA / "{meta["data"][0]}"' if meta["data"] else ""
@@ -88,12 +94,20 @@ def setup_source(sheet_id):
     if meta["data"]:
         names = ", ".join(f'"{name}"' for name in meta["data"])
         lines += [
-            'if "google.colab" in sys.modules and not DATA.exists():  # Colab: fetch the data files once',
-            "    import urllib.request",
+            f"DATA_FILES = [{names}]",
+            "if not all((DATA / name).exists() for name in DATA_FILES):  # e.g. in Colab: download them once",
+            "    DATA.mkdir(parents=True, exist_ok=True)",
+            "    for name in DATA_FILES:",
+            f'        url = f"{DATA_URL}/{{name}}"',
+            '        if sys.platform == "emscripten":  # in a browser that cannot show the files to Python',
+            "            from pyodide.http import pyfetch",
             "",
-            "    DATA.mkdir()",
-            f"    for name in [{names}]:",
-            f'        urllib.request.urlretrieve(f"{RAW_DATA_URL}/{{name}}", DATA / name)',
+            "            response = await pyfetch(url)",
+            "            (DATA / name).write_bytes(await response.bytes())",
+            "        else:",
+            "            import urllib.request",
+            "",
+            "            urllib.request.urlretrieve(url, DATA / name)",
         ]
     return "\n".join(lines)
 

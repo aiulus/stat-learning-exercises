@@ -6,7 +6,9 @@ Used by the notebook tools (title cells, setup cells) and by the landing page.
 #: GitHub repository that hosts the site; Colab links and data downloads point here.
 REPO = "aiulus/stat-learning-exercises"
 BRANCH = "main"
-RAW_DATA_URL = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/content/data"
+SITE_URL = "https://{}.github.io/{}".format(*REPO.split("/"))
+#: the data files as the site serves them; the setup cells download missing files from here
+DATA_URL = f"{SITE_URL}/lite/files/data"
 COLAB_URL = f"https://colab.research.google.com/github/{REPO}/blob/{BRANCH}/content"
 
 SITE_TITLE = "Statistical learning · programming exercises"

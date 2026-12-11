@@ -71,10 +71,11 @@ python tools/build_site.py
 python -m http.server --directory dist
 ```
 
-Titles, summaries and topics on the landing page come from `tools/sheets.py`. If the repository is renamed, change `REPO` there, run `tools/make_exercises.py` (the Colab setup cells download the data from this repository) and push.
+Titles, summaries and topics on the landing page come from `tools/sheets.py`. If the repository is renamed, change `REPO` there, run `tools/make_exercises.py` (the setup cells download missing data files from the site) and push.
 
 ## Good to know
 
+- In a browser that blocks JupyterLite's service worker (private windows, some embedded browsers), Python cannot see the files of the site; the setup cell then downloads the data files it needs, and everything else works. Files written from Python do not appear in the file browser there.
 - In the browser, edits are stored in the browser's own storage. A student who has edited a notebook keeps seeing that copy, also after the site is updated; *File → Reload Notebook from Disk* or clearing the site data shows the new version.
 - The first start loads Pyodide and the scientific packages from the jsDelivr CDN, which takes about half a minute.
 - PE11 uses scikit-learn's built-in handwritten digits for factor analysis, so that nothing has to be downloaded.
