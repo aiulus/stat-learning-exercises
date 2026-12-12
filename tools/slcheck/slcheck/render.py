@@ -129,21 +129,14 @@ def small_pie(passed: int, total: int) -> str:
 
 
 def progress_table(sheet, rows, uid) -> str:
-    """rows: (task, status) with status None (not checked) or (passed, total)."""
+    """rows: (task, status) of the checked tasks, with status None (not checked) or (passed, total)."""
     esc = html.escape
     body = []
     for task, status in rows:
-        stars = "★" * task.stars + "☆" * (3 - task.stars)
-        kind = {"code": "Code", "think": "Think", "explore": "Explore"}[task.kind]
-        if task.checkable:
-            cell = small_pie(*status) if status else '<span style="color:#9aa3ad">not checked yet</span>'
-        else:
-            cell = '<span style="color:#9aa3ad">—</span>'
+        cell = small_pie(*status) if status else '<span style="color:#9aa3ad">not checked yet</span>'
         body.append(
-            f'<tr><td style="padding:2px 10px 2px 0"><b>{esc(task.id)}</b></td>'
-            f'<td style="padding:2px 10px">{kind}</td><td style="padding:2px 10px;color:#c58a19">{stars}</td>'
-            f'<td style="padding:2px 10px;color:{MUTED}">~{task.minutes} min</td>'
-            f'<td style="padding:2px 10px" data-task="{esc(task.id)}">{cell}</td></tr>'
+            f'<tr><td style="padding:2px 14px 2px 0"><b>{esc(task.id)}</b></td>'
+            f'<td style="padding:2px 0" data-task="{esc(task.id)}">{cell}</td></tr>'
         )
     return (
         f'<div id="pg-{uid}" style="font-family:{FONT};color:{INK}">'

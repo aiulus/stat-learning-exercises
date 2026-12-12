@@ -70,10 +70,9 @@ def title_note(sheet_id, variant):
         if graded(sheet_id):
             return (
                 "**How to work:** run the setup cell first, then solve the tasks in the empty cells. "
-                "🧪 *Code* tasks end with a `check(\"…\")` cell that tests your code and shows a green/red score; "
-                "once all tests of a task pass, `solution(\"…\")` shows the model solution. "
-                "💭 *Think* tasks have a model answer to unfold below your own; 📊 *Explore* tasks are plots and open analyses. "
-                "★ marks the difficulty, the minutes are a rough guide. `progress()` shows the whole sheet. "
+                "A `check(\"…\")` cell after a task tests your code and shows how many tests pass; "
+                "once all pass, `solution(\"…\")` shows the model solution. "
+                "Written questions have a model answer to unfold below your own, and `progress()` lists your checks. "
                 "This is optional practice; nothing is graded or sent anywhere."
             )
         return (
@@ -178,23 +177,6 @@ def setup_cell(sheet_id):
 
 
 # ---------------------------------------------------------------------------------------- task cells
-
-
-def task_label(sheet_id, task_id):
-    """The label line of a registered task, or None."""
-    task = registry().get(sheet_id, {}).get(task_id)
-    return task.label() if task else None
-
-
-def with_label(source, sheet_id, task_id):
-    """Task text whose first line is the task's current label (for registered tasks)."""
-    label = task_label(sheet_id, task_id)
-    if label is None:
-        return source
-    first, _, rest = source.partition("\n")
-    if first.startswith(f"**{task_id}**"):
-        return f"{label}\n{rest}" if rest else label
-    return f"{label}\n\n{source}"
 
 
 def task_cell(text, key):

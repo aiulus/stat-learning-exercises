@@ -9,7 +9,7 @@ from ._data import SPECIES, iris
 S = "PE01"
 
 
-@code(S, "1.1", stars=1, minutes=10, needs=["n_obs", "n_features", "n_missing", "class_counts"])
+@code(S, "1.1", needs=["n_obs", "n_features", "n_missing", "class_counts"])
 def _(ns, t):
     t.case("n_obs is the number of flowers", lambda: same(int(ns["n_obs"]), 150, "n_obs"))
     t.case(
@@ -31,10 +31,10 @@ def _(ns, t):
     t.case("class_counts gives the number of flowers per species", counts, hint="iris_df['species'].value_counts()")
 
 
-think(S, "1.2", stars=1, minutes=3)
+think(S, "1.2")
 
 
-@code(S, "2.1", stars=1, minutes=5, needs=["X", "y"])
+@code(S, "2.1", needs=["X", "y"])
 def _(ns, t):
     X_ref, y_ref = iris()
     t.case("X has one row per flower and one column per measurement", lambda: same(np.shape(ns["X"]), (150, 4), "shape of X"))
@@ -46,7 +46,7 @@ def _(ns, t):
     t.case("y holds the species of each flower", lambda: same(np.asarray(ns["y"]).astype(str), y_ref, "y"))
 
 
-@code(S, "2.2", stars=2, minutes=20, needs=["split_data"])
+@code(S, "2.2", needs=["split_data"])
 def _(ns, t):
     split = ns["split_data"]
     Xs = np.arange(90, dtype=float).reshape(45, 2)  # every row differs, so rows can be traced
@@ -100,7 +100,7 @@ def _(ns, t):
     t.case("works on the Iris data with train_size = 0.67", on_iris)
 
 
-@code(S, "2.3", stars=1, minutes=5, needs=["train_df", "test_df"])
+@code(S, "2.3", needs=["train_df", "test_df"])
 def _(ns, t):
     cols = {"sepal_length", "sepal_width", "petal_length", "petal_width", "species"}
 
@@ -126,15 +126,15 @@ def _(ns, t):
     t.case("no flower is lost or duplicated", species)
 
 
-think(S, "2.4", stars=1, minutes=3)
-explore(S, "3.1", stars=1, minutes=10)
-explore(S, "3.2", stars=1, minutes=10)
-explore(S, "3.3", stars=2, minutes=15)
-think(S, "4.1", stars=1, minutes=5)
-think(S, "4.2", stars=2, minutes=5)
+think(S, "2.4")
+explore(S, "3.1")
+explore(S, "3.2")
+explore(S, "3.3")
+think(S, "4.1")
+think(S, "4.2")
 
 
-@code(S, "4.3", stars=2, minutes=15, needs=["get_flower_prediction"])
+@code(S, "4.3", needs=["get_flower_prediction"])
 def _(ns, t):
     f = ns["get_flower_prediction"]
     X_i, y_i = iris()
@@ -168,7 +168,7 @@ def _(ns, t):
     t.case("works for a single flower", lambda: same(pred(X_i[:1]).shape, (1,), "shape for one flower"))
 
 
-@code(S, "4.4", stars=1, minutes=5, needs=["get_accuracy"])
+@code(S, "4.4", needs=["get_accuracy"])
 def _(ns, t):
     acc = ns["get_accuracy"]
     t.case("all predictions correct gives 1", lambda: approx(acc(np.array(["a", "b"]), np.array(["a", "b"])), 1.0))
@@ -180,8 +180,6 @@ def _(ns, t):
 @code(
     S,
     "4.5",
-    stars=1,
-    minutes=5,
     needs=["train_accuracy", "test_accuracy", "X_train", "X_test", "y_train", "y_test", "get_flower_prediction"],
 )
 def _(ns, t):
@@ -204,7 +202,7 @@ def _(ns, t):
     )
 
 
-think(S, "4.6", stars=2, minutes=5)
+think(S, "4.6")
 
 BONUS[S] = (
     "Your two rules form a small decision tree. Fit `DecisionTreeClassifier(max_depth=2, random_state=0)` from "

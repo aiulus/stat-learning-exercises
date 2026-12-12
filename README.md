@@ -2,7 +2,7 @@
 
 Optional Python practice for statistical learning: nine exercise sheets with tasks and worked solutions, from k-nearest neighbours and ridge regression to Gaussian mixtures, factor analysis and ICA. The notebooks run in the browser with [JupyterLite](https://jupyterlite.readthedocs.io/) (Python compiled to WebAssembly by [Pyodide](https://pyodide.org/), nothing to install), in Google Colab, or in a local Jupyter.
 
-In PE01 and PE02 the programming tasks check themselves: `check("1.1")` runs a set of tests on your code and shows the share that passes as a green and red ring, with a hint for each failed test. A task's model solution unlocks once its tests pass, and finishing every check of a sheet unlocks a bonus challenge. Tasks are marked as 🧪 Code (checked automatically), 💭 Think (compare with the model answer) or 📊 Explore (plots and experiments), with a difficulty from ★ to ★★★ and an estimated time. The other sheets get checks step by step.
+In PE01 and PE02 the programming tasks check themselves: `check("1.1")` runs a set of tests on your code and shows the share that passes as a green and red ring, with a hint for each failed test. A task's model solution unlocks once its tests pass, and finishing every check of a sheet unlocks a bonus challenge. The other sheets get checks step by step.
 
 **Site:** <https://aiulus.github.io/stat-learning-exercises/>
 
@@ -64,14 +64,14 @@ After editing a solution notebook:
 ```
 pip install -r requirements.txt nbclient nbformat ipykernel
 pip install -e tools/slcheck
-python tools/make_exercises.py      # rewrites the setup cells, task labels and exercise notebooks
+python tools/make_exercises.py      # rewrites the setup cells and the exercise notebooks
 python tools/run_notebooks.py       # runs all notebooks, saves the solution outputs
 python tools/check_names.py         # nothing may name a course, an institution or a person
 ```
 
 ### The checker
 
-Each graded sheet has a module in `tools/slcheck/slcheck/sheets/` (`pe01.py`, `pe02.py`) that registers its tasks with the decorators `code`, `think` and `explore`: id, difficulty (1 to 3 stars), estimated minutes and, for code tasks, the names the student defines (`needs`) and a function with the tests. `make_exercises.py` writes the label line of each task cell from this list and stores the model solutions the notebooks reveal (`slcheck/_solutions.json`). To grade another sheet, add its module, import it in `sheets/__init__.py`, add a cell `check("…")` tagged `check` after each code task, and rerun the three commands.
+Each graded sheet has a module in `tools/slcheck/slcheck/sheets/` (`pe01.py`, `pe02.py`) that registers its tasks with the decorators `code`, `think` and `explore`. The kind decides the task's cell in the exercise notebook: an empty cell for `code` and `explore`, an answer cell with a collapsible model answer for `think`. A `code` task also names what the student defines (`needs`) and carries a function with its tests. `make_exercises.py` stores the model solutions that `solution()` reveals (`slcheck/_solutions.json`). To grade another sheet, add its module, import it in `sheets/__init__.py`, add a cell `check("…")` tagged `check` after each code task, and rerun the three commands.
 
 `run_notebooks.py` runs the solutions with `SLCHECK_STRICT=1`, in which a failing check raises: a solution that does not pass its own tests stops the run. When writing tests, try a few wrong solutions too (off by one, a transposed array, an unstratified split); each should fail at least one test, and a different correct solution should pass all of them.
 

@@ -2,7 +2,7 @@
 
 A sheet module registers its tasks with ``code``, ``think`` and ``explore``:
 
-    @code("PE01", "4.4", stars=1, minutes=5, needs=["get_accuracy"])
+    @code("PE01", "4.4", needs=["get_accuracy"])
     def _(ns, t):
         acc = ns["get_accuracy"]
         t.case("all predictions correct gives 1", lambda: approx(acc([1, 2], [1, 2]), 1.0))
@@ -19,20 +19,11 @@ from typing import Callable
 
 import numpy as np
 
-KIND_LABELS = {
-    "code": "🧪 Code · checked automatically",
-    "think": "💭 Think",
-    "explore": "📊 Explore",
-}
-
-
 @dataclass
 class Task:
     sheet: str
     id: str
-    kind: str = "code"
-    stars: int = 1
-    minutes: int = 10
+    kind: str = "code"  # decides the exercise cell: code and explore get an empty cell, think an answer cell
     needs: tuple = ()
     tests: Callable | None = None
 
@@ -44,40 +35,33 @@ class Task:
     def checkable(self) -> bool:
         return self.kind == "code" and self.tests is not None
 
-    def label(self) -> str:
-        """The first line of the task's Markdown cell, e.g. **2.2** · 🧪 Code · ★★☆ · ~20 min."""
-        stars = "★" * self.stars + "☆" * (3 - self.stars)
-        return f"**{self.id}** · {KIND_LABELS[self.kind]} · {stars} · ~{self.minutes} min"
-
 
 #: sheet id -> task id -> Task, in the order the sheet registers them
 REGISTRY: dict[str, dict[str, Task]] = {}
 
 
-def _register(sheet, task_id, kind, stars, minutes, needs=(), tests=None):
-    if not 1 <= stars <= 3:
-        raise ValueError("stars must be 1, 2 or 3")
-    REGISTRY.setdefault(sheet, {})[task_id] = Task(sheet, task_id, kind, stars, minutes, tuple(needs), tests)
+def _register(sheet, task_id, kind, needs=(), tests=None):
+    REGISTRY.setdefault(sheet, {})[task_id] = Task(sheet, task_id, kind, tuple(needs), tests)
 
 
-def code(sheet, task_id, stars=1, minutes=10, needs=()):
+def code(sheet, task_id, needs=()):
     """Decorator: a task whose code is checked by the decorated test function."""
 
     def deco(fn):
-        _register(sheet, task_id, "code", stars, minutes, needs, fn)
+        _register(sheet, task_id, "code", needs, fn)
         return fn
 
     return deco
 
 
-def think(sheet, task_id, stars=1, minutes=5):
+def think(sheet, task_id):
     """A written question: a model answer is shown on request, nothing is checked."""
-    _register(sheet, task_id, "think", stars, minutes)
+    _register(sheet, task_id, "think")
 
 
-def explore(sheet, task_id, stars=1, minutes=10):
+def explore(sheet, task_id):
     """A plot or an open analysis: nothing is checked."""
-    _register(sheet, task_id, "explore", stars, minutes)
+    _register(sheet, task_id, "explore")
 
 
 def tasks(sheet) -> dict[str, Task]:

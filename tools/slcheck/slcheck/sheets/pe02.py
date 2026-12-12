@@ -8,7 +8,7 @@ from ..core import code, explore, require, same, think
 S = "PE02"
 
 
-@code(S, "1.1", stars=2, minutes=25, needs=["knn_classifier"])
+@code(S, "1.1", needs=["knn_classifier"])
 def _(ns, t):
     knn = ns["knn_classifier"]
 
@@ -50,7 +50,7 @@ def _(ns, t):
     t.case("one prediction for a single test point", lambda: same(P(X, y, X[:1], 3).shape, (1,), "shape"))
 
 
-@code(S, "1.2", stars=2, minutes=20, needs=["train_acc", "test_acc"])
+@code(S, "1.2", needs=["train_acc", "test_acc"])
 def _(ns, t):
     K = np.asarray(ns.get("K_VALUES", np.arange(1, 101, 3)))
     tr = np.asarray(ns["train_acc"], dtype=float)
@@ -84,9 +84,9 @@ def _(ns, t):
     )
 
 
-explore(S, "1.3", stars=1, minutes=10)
-think(S, "1.4", stars=1, minutes=5)
-explore(S, "1.5", stars=2, minutes=15)
+explore(S, "1.3")
+think(S, "1.4")
+explore(S, "1.5")
 
 BONUS[S] = (
     "Two variants of kNN to try:\n\n"

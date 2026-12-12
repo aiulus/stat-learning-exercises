@@ -64,15 +64,6 @@ def notebook_links(sheet_id, variant):
     }
 
 
-def task_mix(tasks):
-    """'4 Code · 5 Think · 3 Explore · about 2 h' for a sheet's tasks."""
-    counts = {k: sum(t.kind == k for t in tasks.values()) for k in ("code", "think", "explore")}
-    parts = [f"{n} {k.capitalize()}" for k, n in counts.items() if n]
-    minutes = sum(t.minutes for t in tasks.values())
-    time = f"about {minutes} min" if minutes < 90 else f"about {round(minutes / 30) / 2:g} h"
-    return " · ".join(parts + [time])
-
-
 def card(sheet, reg):
     e = html.escape
     sid, title = sheet["id"], sheet["title"]
@@ -85,7 +76,7 @@ def card(sheet, reg):
         f'        <ul class="chips">{chips}</ul>'
     )
     if graded:
-        head += f'\n        <div class="meta"><span class="pg"></span><span>{e(task_mix(reg[sid]))}</span></div>'
+        head += '\n        <div class="meta"><span class="pg"></span></div>'
     status = sheet.get("status")
     if status == "unavailable":
         return f'      <article class="card muted" id="{sid}">\n        {head}\n      </article>'

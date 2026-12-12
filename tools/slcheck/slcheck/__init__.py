@@ -157,15 +157,15 @@ def solution(task_id, force: bool = False) -> None:
 
 
 def progress() -> None:
-    """Show all tasks of the sheet: kind, difficulty, time and your check results."""
+    """Show the results of the sheet's checks."""
     sheet = _sheet()
     status = _STORE.status(sheet)
-    rows = [(t, status.get(t.id)) for t in tasks(sheet).values()]
+    rows = [(t, status.get(t.id)) for t in tasks(sheet).values() if t.checkable]
     uid = uuid.uuid4().hex[:10]
     out = render.progress_table(sheet, rows, uid)
     if in_browser():
         out += progress_script(sheet, f"pg-{uid}")
-    lines = [f"{t.id}: {t.kind}, {s[0]}/{s[1]}" if s else f"{t.id}: {t.kind}" for t, s in rows]
+    lines = [f"{t.id}: {s[0]}/{s[1]}" if s else f"{t.id}: not checked yet" for t, s in rows]
     _show(out, "\n".join(lines))
 
 

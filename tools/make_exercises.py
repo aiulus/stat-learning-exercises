@@ -4,8 +4,7 @@
     python tools/make_exercises.py PE05       # one sheet
 
 For every sheet it
-- rewrites the setup cell of the solution notebook from tools/sheets.py and, for
-  sheets with automatic checks, the label line of each task from tools/slcheck,
+- rewrites the setup cell of the solution notebook from tools/sheets.py,
 - writes the exercise notebook: tagged cells are kept (without outputs), each run of
   solution cells is replaced according to the task's kind (Code and Explore: an
   empty code cell; Think: an answer cell and a collapsible model answer), and parts
@@ -29,17 +28,11 @@ SOLUTIONS_JSON = nbkit.CHECKER_SRC / "slcheck" / "_solutions.json"
 
 
 def refresh(solution, sheet_id):
-    """Rewrite the setup cell and the task labels; return True if anything changed."""
+    """Rewrite the setup cell; return True if anything changed."""
     changed = False
     for cell in solution.cells:
-        if "setup" in nbkit.tags(cell):
-            source = nbkit.setup_source(sheet_id)
-        elif "task" in nbkit.tags(cell) and cell.metadata.get("task"):
-            source = nbkit.with_label(cell.source, sheet_id, cell.metadata["task"])
-        else:
-            continue
-        if cell.source != source:
-            cell.source = source
+        if "setup" in nbkit.tags(cell) and cell.source != nbkit.setup_source(sheet_id):
+            cell.source = nbkit.setup_source(sheet_id)
             changed = True
     return changed
 
@@ -57,7 +50,7 @@ def make_exercise(sheet_id):
     solution = nbkit.read(solution_path)
     if refresh(solution, sheet_id):
         nbkit.write(solution, solution_path)
-        print(f"{sheet_id}: setup cell or task labels of the solution notebook updated")
+        print(f"{sheet_id}: setup cell of the solution notebook updated")
 
     registered = nbkit.registry().get(sheet_id, {})
     cells, run, solutions = [], [], {}
